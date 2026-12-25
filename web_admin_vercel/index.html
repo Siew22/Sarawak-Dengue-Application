@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sarawak Dengue Guard — Web Admin Portal</title>
+<style>
+  :root {
+    --bg: #0c1514; --card: #13201e; --card2: #192926; --border: rgba(255,255,255,.08);
+    --text: #eef4f3; --muted: #8ea5a1; --teal: #14b8a6; --teal-dark: #0f766e;
+    --red: #ef4444; --amber: #f59e0b; --green: #10b981; --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .hidden { display: none !important; }
+  /* Login */
+  .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at top, #0f766e33, transparent 55%), var(--bg); }
+  .login-card { width: 100%; max-width: 400px; background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 32px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+  .brand-icon { width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(135deg,#0f766e,#14b8a6); display: grid; place-items: center; font-size: 26px; margin: 0 auto 14px; }
+  h1 { margin: 0; font-size: 21px; text-align: center; }
+  .sub { text-align: center; color: var(--muted); font-size: 13px; margin: 6px 0 22px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 5px; font-weight: 600; }
+  input, select, textarea { width: 100%; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font-size: 14px; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--teal); }
+  button { cursor: pointer; border: 0; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 13px; transition: .15s; }
+  button:hover { filter: brightness(1.08); }
+  .btn-primary { background: linear-gradient(135deg,#0f766e,#14b8a6); color: #fff; }
+  .btn-ghost { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: rgba(239,68,68,.16); color: #fca5a5; border: 1px solid rgba(239,68,68,.35); }
+  .btn-ok { background: rgba(16,185,129,.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,.35); }
+  .err { color: #fca5a5; font-size: 12px; margin-top: 10px; min-height: 16px; }
+  /* App layout */
+  .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  .sidebar { background: var(--card); border-right: 1px solid var(--border); padding: 18px 14px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh; }
+  .sb-head { display: flex; align-items: center; gap: 10px; padding: 6px 8px 16px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+  .sb-logo { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg,#0f766e,#14b8a6); display: grid; place-items: center; font-weight: 800; }
+  .nav-btn { text-align: left; background: transparent; color: var(--muted); padding: 10px 12px; border-radius: 11px; font-size: 13.5px; display: flex; align-items: center; gap: 10px; }
+  .nav-btn.active { background: rgba(20,184,166,.16); color: var(--teal); }
+  .main { padding: 24px 28px; overflow-x: hidden; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .pill-green { background: rgba(16,185,129,.15); color: #34d399; }
+  .pill-amber { background: rgba(245,158,11,.15); color: #fbbf24; }
+  .pill-red { background: rgba(239,68,68,.15); color: #f87171; }
+  .pill-teal { background: rgba(20,184,166,.15); color: #2dd4bf; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .kpi .lbl { color: var(--muted); font-size: 12px; }
+  .kpi .val { font-size: 26px; font-weight: 800; margin-top: 6px; }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 16px; }
+  .panel h2 { margin: 0 0 12px; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; }
+  .report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .rep-card { background: var(--card2); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+  .rep-img { width: 100%; height: 170px; object-fit: cover; border-radius: 10px; margin: 10px 0; background: #091211; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .toast { position: fixed; right: 20px; bottom: 20px; background: #0f766e; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.4); z-index: 99; }
+  .bar-row { display: grid; grid-template-columns: 110px 1fr 70px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 12.5px; }
+  .bar-bg { height: 10px; border-radius: 8px; background: var(--card2); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 8px; }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } .sidebar { position: relative; height: auto; flex-direction: row; flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <div class="brand-icon">🛡️</div>
+    <h1>Sarawak Dengue Guard</h1>
+    <div class="sub">Web Admin Portal • District-Locked RBAC</div>
+    <form id="loginForm">
+      <label>Admin Username or Email</label>
+      <input id="lUser" required placeholder="e.g. admin_moh" />
+      <label>Password</label>
+      <input id="lPass" type="password" required placeholder="Enter password" />
+      <button type="submit" class="btn-primary" style="width:100%;margin-top:18px;padding:12px">Sign In to Admin Console</button>
+      <div id="lErr" class="err"></div>
+    </form>
+  </div>
+</div>
+
+<div id="appView" class="layout hidden">
+  <aside class="sidebar">
+    <div class="sb-head">
+      <div class="sb-logo">S</div>
+      <div>
+        <div id="sbName" style="font-weight:700;font-size:14px">Admin</div>
+        <div id="sbDist" style="color:var(--muted);font-size:11px">District</div>
+      </div>
+    </div>
+    <button class="nav-btn active" data-tab="overview">📊 Overview</button>
+    <button class="nav-btn" data-tab="moderation">🛡️ Hazard Moderation</button>
+    <button class="nav-btn" data-tab="tasks">📋 Community Tasks</button>
+    <button class="nav-btn" data-tab="payments">💳 Payments &amp; Wallet</button>
+    <button class="nav-btn" data-tab="reports">📄 Audit PDF &amp; Email</button>
+    <button class="nav-btn" data-tab="users">👥 Users &amp; AI Crawler</button>
+    <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--border)">
+      <button id="logoutBtn" class="btn-danger" style="width:100%">Sign Out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="pageTitle" style="margin:0;font-size:22px">Overview</h2>
+        <div id="scopeBadge" style="color:var(--muted);font-size:12px;margin-top:2px">Live MySQL + ML/RL Surveillance</div>
+      </div>
+      <div class="row">
+        <button id="refreshBtn" class="btn-ghost">↻ Refresh Live Data</button>
+      </div>
+    </div>
+
+    <!-- OVERVIEW -->
+    <section id="tab-overview">
+      <div class="kpis" id="kpiBox"></div>
+      <div class="panel">
+        <h2>Live District Risk Scores (GradientBoosting + Q-Learning)</h2>
+        <div id="riskBars"></div>
+      </div>
+      <div class="panel">
+        <h2>Recent Model Metrics (Live from JSON)</h2>
+        <div id="modelMeta" style="font-size:13px;color:var(--muted);line-height:1.8"></div>
+      </div>
+    </section>
+
+    <!-- MODERATION -->
+    <section id="tab-moderation" class="hidden">
+      <div class="row" style="margin-bottom:14px">
+        <button class="btn-primary mod-filter" data-f="pending">Pending</button>
+        <button class="btn-ghost mod-filter" data-f="approved">Approved History</button>
+        <button class="btn-ghost mod-filter" data-f="removed">Removed</button>
+      </div>
+      <div id="repGrid" class="report-grid"></div>
+    </section>
+
+    <!-- TASKS -->
+    <section id="tab-tasks" class="hidden">
+      <div class="panel">
+        <h2>Publish New Community Activity (Supports Gallery Image &amp; PDF)</h2>
+        <form id="taskForm" class="row" style="align-items:flex-end">
+          <div style="flex:1;min-width:200px"><label>Title</label><input id="tTitle" required /></div>
+          <div style="width:150px"><label>District</label><select id="tDist"></select></div>
+          <div style="width:120px"><label>Priority</label><select id="tPrio"><option value="normal">Normal</option><option value="urgent">Urgent</option></select></div>
+          <div style="width:190px"><label>Date &amp; Time</label><input id="tDate" type="datetime-local" /></div>
+          <div style="width:100%"><label>Description / Meeting Point</label><textarea id="tDesc" rows="2" required></textarea></div>
+          <div style="flex:1;min-width:180px"><label>Poster Photo (Optional)</label><input id="tBanner" type="file" accept="image/*" /></div>
+          <div style="flex:1;min-width:180px"><label>PDF Attachment (Optional)</label><input id="tPdf" type="file" accept="application/pdf" /></div>
+          <button type="submit" class="btn-primary">Publish Activity</button>
+        </form>
+      </div>
+      <div class="panel">
+        <h2>Published Activities &amp; RSVPs</h2>
+        <div style="overflow-x:auto"><table><thead><tr><th>ID</th><th>Title</th><th>District</th><th>Status</th><th>RSVPs (Yes/No)</th><th>Action</th></tr></thead><tbody id="taskBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- PAYMENTS -->
+    <section id="tab-payments" class="hidden">
+      <div class="kpis" id="payKpis"></div>
+      <div class="panel">
+        <h2>Recent Wallet Top-Ups &amp; Subscription Transactions</h2>
+        <div style="overflow-x:auto"><table><thead><tr><th>Ref</th><th>User</th><th>Type</th><th>Method</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody id="payBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- PDF & EMAIL -->
+    <section id="tab-reports" class="hidden">
+      <div class="panel">
+        <h2>Weekly A4 PDF Audit Report</h2>
+        <p style="color:var(--muted);font-size:13px">Generates a formatted A4 PDF with live district risks, hazard audits, RSVPs, fiscal savings, and model metrics.</p>
+        <button id="dlPdfBtn" class="btn-primary">⬇ Download / Print A4 PDF</button>
+      </div>
+      <div class="panel">
+        <h2>Send PDF Report to Email (Manual Entry)</h2>
+        <div class="row">
+          <input id="emailTarget" type="email" placeholder="Enter recipient email (e.g. name@gmail.com)" style="max-width:360px" />
+          <button id="sendEmailBtn" class="btn-ok">✉ Send PDF Attachment</button>
+        </div>
+        <div id="emailStatus" style="margin-top:10px;font-size:13px"></div>
+      </div>
+    </section>
+
+    <!-- USERS & CRAWLER -->
+    <section id="tab-users" class="hidden">
+      <div class="panel">
+        <h2>Compliant Web Crawler (robots.txt Verified) &amp; Q-Learning</h2>
+        <div class="row" style="margin-bottom:10px">
+          <button id="syncBtn" class="btn-primary">☁ Sync Sarawak Dengue News</button>
+          <span id="crawlStatus" style="font-size:12.5px;color:var(--muted)"></span>
+        </div>
+        <div id="rlLogs" style="font-size:12.5px;color:var(--muted);line-height:1.7"></div>
+      </div>
+      <div class="panel">
+        <h2>Users in Your District Scope</h2>
+        <div style="overflow-x:auto"><table><thead><tr><th>Username</th><th>Email</th><th>District</th><th>Role</th><th>Action</th></tr></thead><tbody id="userBody"></tbody></table></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const API_BASE = 'https://juliette-unattempted-tammara.ngrok-free.dev';
+async function openPublicPdf(path) {
+  try {
+    const res = await fetch(API_BASE + path, { headers: { 'ngrok-skip-browser-warning': 'true' } });
+    if (!res.ok) throw new Error('Could not open PDF');
+    window.open(URL.createObjectURL(await res.blob()), '_blank');
+  } catch (e) { alert(e.message); }
+}
+const DISTRICTS = ['Kuching','Samarahan','Serian','Sri Aman','Betong','Sarikei','Sibu','Mukah','Kapit','Bintulu','Miri','Limbang'];
+let token = sessionStorage.getItem('sdg_token') || '';
+let me = null;
+let allReports = [];
+let modFilter = 'pending';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function toast(msg, bad=false) {
+  const t = $('toast'); t.textContent = msg; t.style.background = bad ? '#b91c1c' : '#0f766e';
+  t.classList.remove('hidden'); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add('hidden'), 3200);
+}
+async function api(path, opts={}) {
+  const headers = Object.assign({'Accept':'application/json','ngrok-skip-browser-warning':'true'}, opts.headers || {});
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  if (opts.json) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.json); delete opts.json; }
+  const res = await fetch(API_BASE + path, Object.assign({}, opts, { headers }));
+  if (!res.ok) { let d = 'Request failed'; try { d = (await res.json()).detail || d; } catch {} throw new Error(d); }
+  return res.json();
+}
+async function authBlobImg(url, imgEl) {
+  try {
+    const res = await fetch(API_BASE + url, { headers: { Authorization: 'Bearer ' + token, 'ngrok-skip-browser-warning': 'true' } });
+    if (!res.ok) return;
+    imgEl.src = URL.createObjectURL(await res.blob());
+  } catch {}
+}
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('lErr').textContent = '';
+  try {
+    const data = await api('/api/auth/login', { method: 'POST', json: { username_or_email: $('lUser').value.trim(), password: $('lPass').value } });
+    if (data.user.role !== 'admin') throw new Error('This portal is restricted to Administrator accounts.');
+    token = data.access_token; me = data.user; sessionStorage.setItem('sdg_token', token);
+    enterApp();
+  } catch (err) { $('lErr').textContent = err.message; }
+});
+
+$('logoutBtn').addEventListener('click', () => { sessionStorage.removeItem('sdg_token'); token = ''; me = null; $('appView').classList.add('hidden'); $('loginView').classList.remove('hidden'); });
+
+document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const tab = btn.dataset.tab;
+  ['overview','moderation','tasks','payments','reports','users'].forEach(t => $('tab-'+t).classList.toggle('hidden', t !== tab));
+  $('pageTitle').textContent = btn.textContent.replace(/^.\s*/, '');
+}));
+
+document.querySelectorAll('.mod-filter').forEach(btn => btn.addEventListener('click', () => {
+  modFilter = btn.dataset.f;
+  document.querySelectorAll('.mod-filter').forEach(b => { b.className = b === btn ? 'btn-primary mod-filter' : 'btn-ghost mod-filter'; });
+  renderReports();
+}));
+
+$('refreshBtn').addEventListener('click', loadAll);
+
+async function enterApp() {
+  $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
+  $('sbName').textContent = me.username; $('sbDist').textContent = 'Admin • ' + me.registered_district;
+  $('scopeBadge').textContent = me.registered_district === 'Sarawak' ? 'HQ Scope: All 12 Sarawak Districts' : 'District-Locked Scope: ' + me.registered_district + ' Only';
+  const sel = $('tDist');
+  sel.innerHTML = (me.registered_district === 'Sarawak' ? DISTRICTS : [me.registered_district]).map(d => `<option>${esc(d)}</option>`).join('');
+  await loadAll();
+}
+
+async function loadAll() {
+  try {
+    const [an, reps, tasks, pay, usrs, rl] = await Promise.all([
+      api('/api/analytics/summary'),
+      api('/api/admin/reports'),
+      api('/api/admin/tasks'),
+      api('/api/admin/payments'),
+      api('/api/admin/users'),
+      api('/api/admin/rl-dashboard'),
+    ]);
+    // Overview KPIs
+    const tot = (an.live_timeseries || {}).live_totals || {};
+    $('kpiBox').innerHTML = [
+      ['Total Reports', tot.reports_total ?? 0, 'var(--teal)'],
+      ['Pending Review', tot.reports_pending ?? 0, 'var(--amber)'],
+      ['Approved Reports', tot.reports_approved ?? 0, 'var(--green)'],
+      ['Volunteer RSVPs', tot.rsvp_yes_total ?? 0, 'var(--blue)'],
+      ['Sandbox Revenue', 'RM ' + (pay.total_sales_myr ?? 0).toFixed(2), 'var(--teal)'],
+      ['MOH Clinics', tot.facilities_total ?? 560, 'var(--muted)'],
+    ].map(([l,v,c]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val" style="color:${c}">${v}</div></div>`).join('');
+
+    $('riskBars').innerHTML = (an.districts_comparison || []).map(d => {
+      const col = d.risk_level === 'High' ? '#ef4444' : d.risk_level === 'Medium' ? '#f59e0b' : '#10b981';
+      return `<div class="bar-row"><div><b>${esc(d.district)}</b></div><div class="bar-bg"><div class="bar-fill" style="width:${d.risk_score}%;background:${col}"></div></div><div>${d.risk_score}/100</div></div>`;
+    }).join('');
+
+    const mlAcc = (((an.ml_evaluation || {}).testing_metrics || {}).test_accuracy * 100 || 0).toFixed(2);
+    const qaAcc = (((an.qa_evaluation || {}).test_accuracy || 0) * 100).toFixed(2);
+    $('modelMeta').innerHTML = `Risk Predictor: <b>${esc((an.ml_evaluation||{}).selected_best_model)}</b> — Test Acc <b>${mlAcc}%</b><br>NLP Intent Model: <b>${esc((an.qa_evaluation||{}).algorithm)}</b> — Test Acc <b>${qaAcc}%</b><br>Q-Learning Episodes: <b>${rl.total_episodes}</b> • Cumulative Reward: <b>${rl.cumulative_reward}</b>`;
+
+    // Moderation
+    allReports = reps.items || [];
+    renderReports();
+
+    // Tasks
+    $('taskBody').innerHTML = (tasks.items || []).map(t => `
+      <tr>
+        <td>#${t.id}</td>
+        <td><b>${esc(t.title)}</b>${t.pdf_url ? ` <a href="#" onclick="openPublicPdf('${esc(t.pdf_url)}');return false;" style="color:var(--teal);font-size:11px">[PDF]</a>` : ''}</td>
+        <td>${esc(t.target_district)}</td>
+        <td><span class="pill pill-teal">${esc(t.status)}</span></td>
+        <td>${t.yes_count} Yes / ${t.no_count} No</td>
+        <td>${t.status === 'submitted' ? `<button class="btn-ok" onclick="approveTask(${t.id})">Approve</button>` : '-'}</td>
+      </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">No activities yet.</td></tr>';
+
+    // Payments
+    $('payKpis').innerHTML = [
+      ['Total Top-Ups', 'RM ' + (pay.total_topup_myr ?? 0).toFixed(2), 'var(--green)'],
+      ['Subscription Sales', 'RM ' + (pay.total_sales_myr ?? 0).toFixed(2), 'var(--teal)'],
+      ['Total Transactions', pay.tx_count ?? 0, 'var(--blue)'],
+    ].map(([l,v,c]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val" style="color:${c}">${v}</div></div>`).join('');
+    $('payBody').innerHTML = (pay.items || []).map(tx => `
+      <tr>
+        <td style="font-family:monospace;font-size:12px">${esc(tx.tx_ref)}</td>
+        <td>${esc(tx.username)}</td>
+        <td>${esc(tx.tx_type)}</td>
+        <td>${esc(tx.payment_method)}${tx.card_last4 ? ' ••••'+esc(tx.card_last4) : ''}</td>
+        <td><b>RM ${Number(tx.amount_myr).toFixed(2)}</b></td>
+        <td><span class="pill pill-green">${esc(tx.status.toUpperCase())}</span></td>
+        <td style="font-size:12px;color:var(--muted)">${esc(tx.created_at)}</td>
+      </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted)">No transactions yet.</td></tr>';
+
+    // Users & RL
+    $('crawlStatus').textContent = (rl.scheduler || {}).last_status || '';
+    $('rlLogs').innerHTML = (rl.recent_logs || []).slice(0,5).map(l => `<div>• Ep #${l.episode_num} [${esc(l.district)}] ${esc(l.action_name)} | R=${l.reward} (Q: ${l.q_before} → ${l.q_after})</div>`).join('');
+    $('userBody').innerHTML = (usrs.items || []).map(u => `
+      <tr>
+        <td><b>${esc(u.username)}</b></td>
+        <td>${esc(u.email)}</td>
+        <td>${esc(u.registered_district)}</td>
+        <td><span class="pill ${u.role==='admin'?'pill-red':'pill-teal'}">${esc(u.role.toUpperCase())}</span></td>
+        <td>${u.id !== me.id ? `<button class="btn-ghost" onclick="setRole('${esc(u.username)}','${u.role==='admin'?'user':'admin'}')">${u.role==='admin'?'Revoke Admin':'Grant Admin'}</button>` : '-'}</td>
+      </tr>`).join('');
+  } catch (err) { toast(err.message, true); }
+}
+
+function renderReports() {
+  const list = allReports.filter(r => modFilter === 'approved' ? r.status === 'verified' : modFilter === 'removed' ? r.status === 'removed_fake' : (r.status !== 'verified' && r.status !== 'removed_fake'));
+  const grid = $('repGrid');
+  if (!list.length) { grid.innerHTML = `<div class="panel" style="grid-column:1/-1;color:var(--muted)">No ${modFilter} reports in your district scope.</div>`; return; }
+  grid.innerHTML = list.map(r => {
+    const pcls = r.status==='verified'?'pill-green':r.status==='removed_fake'?'pill-red':'pill-amber';
+    const plbl = r.status==='verified'?'APPROVED':r.status==='removed_fake'?'REMOVED':'PENDING';
+    return `<div class="rep-card">
+      <div class="row" style="justify-content:space-between"><b>#${r.id} ${esc(r.title)}</b><span class="pill ${pcls}">${plbl}</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">${esc(r.district)} • By ${esc(r.reporter_username)} • GPS ${r.exact_latitude}, ${r.exact_longitude}</div>
+      <p style="font-size:13px;margin:8px 0">${esc(r.description)}</p>
+      ${r.photo_url ? `<img class="rep-img" data-auth-src="${esc(r.photo_url)}" alt="Hazard photo" />` : ''}
+      <div class="row" style="margin-top:8px">
+        ${r.status !== 'verified' && r.status !== 'removed_fake' ? `<button class="btn-ok" onclick="moderate(${r.id},'approve_hazard')">✓ Approve</button><button class="btn-danger" onclick="moderate(${r.id},'remove_fake')">Remove Fake</button>` : ''}
+        ${r.status === 'verified' ? `<button class="btn-danger" onclick="moderate(${r.id},'remove_fake')">Move to Removed</button>` : ''}
+        ${r.status === 'removed_fake' ? `<button class="btn-ok" onclick="moderate(${r.id},'restore_active')">Restore &amp; Approve</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('img[data-auth-src]').forEach(img => authBlobImg(img.dataset.authSrc, img));
+}
+
+window.moderate = async (id, action) => {
+  try { const r = await api(`/api/admin/reports/${id}/moderate`, { method:'POST', json:{ action } }); toast(r.message); await loadAll(); }
+  catch (e) { toast(e.message, true); }
+};
+window.approveTask = async id => {
+  try { const r = await api(`/api/admin/tasks/${id}/approve`, { method:'POST', json:{} }); toast(r.message); await loadAll(); }
+  catch (e) { toast(e.message, true); }
+};
+window.setRole = async (u, role) => {
+  try { const r = await api('/api/admin/users/set-role', { method:'POST', json:{ username_or_email: u, role } }); toast(r.message); await loadAll(); }
+  catch (e) { toast(e.message, true); }
+};
+
+$('taskForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append('title', $('tTitle').value.trim());
+  fd.append('target_district', $('tDist').value);
+  fd.append('priority', $('tPrio').value);
+  fd.append('description', $('tDesc').value.trim());
+  if ($('tDate').value) fd.append('scheduled_at', $('tDate').value.replace('T', ' ') + ':00');
+  if ($('tBanner').files[0]) fd.append('banner_photo', $('tBanner').files[0]);
+  if ($('tPdf').files[0]) fd.append('attachment_pdf', $('tPdf').files[0]);
+  try {
+    const r = await api('/api/admin/tasks', { method: 'POST', body: fd });
+    toast(r.message); e.target.reset(); await loadAll();
+  } catch (err) { toast(err.message, true); }
+});
+
+$('dlPdfBtn').addEventListener('click', async () => {
+  try {
+    const res = await fetch(API_BASE + '/api/admin/official-audit-report/pdf', { headers: { Authorization: 'Bearer ' + token, 'ngrok-skip-browser-warning': 'true' } });
+    if (!res.ok) throw new Error('Failed to generate PDF');
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a'); a.href = url; a.download = 'Sarawak_Dengue_Audit_Report.pdf'; a.click();
+    toast('PDF downloaded!');
+  } catch (e) { toast(e.message, true); }
+});
+
+$('sendEmailBtn').addEventListener('click', async () => {
+  const email = $('emailTarget').value.trim();
+  if (!email.includes('@')) { $('emailStatus').innerHTML = '<span style="color:#fca5a5">Enter a valid email address.</span>'; return; }
+  $('emailStatus').textContent = 'Generating PDF & sending email...';
+  try {
+    const r = await api('/api/admin/official-audit-report/email', { method:'POST', json:{ recipient_email: email } });
+    $('emailStatus').innerHTML = `<span style="color:#34d399">✓ ${esc(r.message)}</span>`;
+    toast(r.message);
+  } catch (e) { $('emailStatus').innerHTML = `<span style="color:#fca5a5">${esc(e.message)}</span>`; }
+});
+
+$('syncBtn').addEventListener('click', async () => {
+  $('crawlStatus').textContent = 'Syncing robots.txt-verified feeds...';
+  try { const r = await api('/api/admin/sync-web-news', { method:'POST' }); toast(r.message); await loadAll(); }
+  catch (e) { toast(e.message, true); $('crawlStatus').textContent = e.message; }
+});
+
+// Auto-restore session
+(async () => {
+  if (!token) return;
+  try {
+    const data = await api('/api/auth/me');
+    if (data.user.role === 'admin') { me = data.user; enterApp(); }
+  } catch { sessionStorage.removeItem('sdg_token'); token = ''; }
+})();
+</script>
+</body>
+</html>

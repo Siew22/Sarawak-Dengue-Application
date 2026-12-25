@@ -1,0 +1,60 @@
+# ===== Secrets & Credentials (NEVER COMMIT) =====
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+key.properties
+service-account*.json
+google-services.json
+
+# ===== Python / Backend =====
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/venv/
+**/env/
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/ml/*.joblib
+backend/ml/splits/
+backend/datasets/
+
+# ===== Flutter / Dart =====
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.pub-cache/
+**/.pub/
+**/build/
+**/doc/api/
+**/*.apk
+**/*.aab
+**/*.symbols
+**/*.map.json
+
+# ===== Android / Gradle =====
+mobile_app/android/.gradle/
+mobile_app/android/.cxx/
+mobile_app/android/local.properties
+mobile_app/android/captures/
+mobile_app/android/app/debug/
+mobile_app/android/app/profile/
+mobile_app/android/app/release/
+
+# ===== IDE & OS =====
+**/.idea/
+**/.vscode/
+**/*.iml
+**/*.ipr
+**/*.iws
+.DS_Store
+Thumbs.db
+*.log
+*.swp
