@@ -1,7 +1,3 @@
-$ErrorActionPreference = "Stop"
-$root = "D:\mobile apps development\dengue_sarawak_project"
-$utf8 = [System.Text.UTF8Encoding]::new($false)
-
 $readmeContent = @'
 # Sarawak Dengue Guard (CSS3344 Technical Report & Project Repository)
 
