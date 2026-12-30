@@ -209,4 +209,3 @@ Set-Location $root
 git add README.md
 git commit -m "Update complete CSS3344 project README.md"
 git push origin main
-Write-Host "已成功推送到 GitHub 仓库！" -ForegroundColor Cyan
