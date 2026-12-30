@@ -1,4 +1,3 @@
-$readmeContent = @'
 # Sarawak Dengue Guard (CSS3344 Technical Report & Project Repository)
 
 [![Flutter Version](https://img.shields.io/badge/Flutter-3.32.8-02569B?logo=flutter)](https://flutter.dev)
