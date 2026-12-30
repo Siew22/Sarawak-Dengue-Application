@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -52,6 +53,8 @@ class _MapScreenState extends State<MapScreen> {
   bool _useEsriMap = true;
   double _currentZoom = 6.5;
   String? _tileErrorMsg;
+  LatLng? _myLocation;
+  bool _locatingMe = false;
 
   @override
   void initState() {
@@ -154,6 +157,94 @@ class _MapScreenState extends State<MapScreen> {
   void _focusOn(LatLng target, double zoom) {
     setState(() => _currentZoom = zoom);
     _mapController.move(target, zoom);
+  }
+
+  String _nearestDistrictName(double lat, double lon) {
+    if (_districts.isEmpty) return 'Sarawak';
+    DistrictRisk best = _districts.first;
+    double bestDist = double.infinity;
+    for (final d in _districts) {
+      final dl = lat - d.centerLat;
+      final dn = lon - d.centerLon;
+      final dist = dl * dl + dn * dn;
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = d;
+      }
+    }
+    return best.district;
+  }
+
+  Future<void> _goToMyLocation() async {
+    if (_locatingMe) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _locatingMe = true);
+    try {
+      final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Please turn on GPS / Location Services on your phone.'),
+          ),
+        );
+        return;
+      }
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Location permission denied.')),
+        );
+        return;
+      }
+      if (perm == LocationPermission.deniedForever) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: const Text('Location permission permanently denied.'),
+            action: SnackBarAction(
+              label: 'Settings',
+              onPressed: () => Geolocator.openAppSettings(),
+            ),
+          ),
+        );
+        return;
+      }
+
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      ).timeout(const Duration(seconds: 12));
+
+      if (!mounted) return;
+      final me = LatLng(pos.latitude, pos.longitude);
+      final near = _nearestDistrictName(pos.latitude, pos.longitude);
+      setState(() {
+        _myLocation = me;
+        _selectedFacility = null;
+      });
+      _focusOn(me, 13.5);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Located: $near (${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)})',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not get GPS location: ${e.toString().replaceFirst("Exception: ", "")}',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _locatingMe = false);
+    }
   }
 
   void _selectClinic(FacilityItem f) {
@@ -658,6 +749,38 @@ class _MapScreenState extends State<MapScreen> {
                                     ),
                                   );
                                 }),
+                                // You Are Here GPS dot
+                                if (_myLocation != null)
+                                  Marker(
+                                    point: _myLocation!,
+                                    width: 38,
+                                    height: 38,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF2563EB).withValues(alpha: 0.22),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Container(
+                                        width: 16,
+                                        height: 16,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF2563EB),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 3,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: const Color(0xFF2563EB).withValues(alpha: 0.5),
+                                              blurRadius: 8,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                           ],
@@ -739,11 +862,16 @@ class _MapScreenState extends State<MapScreen> {
                               ),
                               const SizedBox(height: 6),
                               FloatingActionButton.small(
-                                heroTag: 'focus_kuching',
-                                onPressed: () => _focusOn(
-                                    const LatLng(1.5533, 110.3592), 11.2),
-                                tooltip: 'Zoom Kuching',
-                                child: const Icon(Icons.my_location_rounded),
+                                heroTag: 'focus_my_location',
+                                onPressed: _locatingMe ? null : _goToMyLocation,
+                                tooltip: 'My Live Location',
+                                child: _locatingMe
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                      )
+                                    : const Icon(Icons.my_location_rounded),
                               ),
                             ],
                           ),

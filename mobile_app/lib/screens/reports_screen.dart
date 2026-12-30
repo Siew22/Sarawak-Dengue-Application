@@ -133,6 +133,26 @@ class _ReportsScreenState extends State<ReportsScreen> {
     if (created == true) _loadAll();
   }
 
+  Future<void> _openComments(HazardReport report) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _CommentsSheet(report: report, onChanged: _loadAll),
+    );
+  }
+
+  Future<void> _openFlagDialog(HazardReport report) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final msg = await showDialog<String>(
+      context: context,
+      builder: (_) => _FlagReportDialog(reportId: report.id),
+    );
+    if (msg != null && msg.isNotEmpty && mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(msg)));
+      _loadAll();
+    }
+  }
+
   Future<void> _openTaskDetail(CommunityTaskItem task) async {
     await showModalBottomSheet<void>(
       context: context,
@@ -294,10 +314,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 Wrap(
                   spacing: 8,
                   children: [
-                    Chip(
+                    ActionChip(
                       visualDensity: VisualDensity.compact,
-                      avatar: Icon(r.isLocked ? Icons.lock : Icons.comment_outlined, size: 15),
-                      label: Text('${r.commentCount}/${r.maxComments} Comments', style: const TextStyle(fontSize: 11)),
+                      avatar: Icon(r.isLocked ? Icons.lock : Icons.comment_outlined, size: 15, color: r.isLocked ? Colors.grey : Colors.teal),
+                      label: Text('${r.commentCount}/${r.maxComments} Comments', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                      onPressed: () => _openComments(r),
+                    ),
+                    ActionChip(
+                      visualDensity: VisualDensity.compact,
+                      avatar: const Icon(Icons.flag_outlined, size: 15, color: Colors.orange),
+                      label: const Text('Flag', style: TextStyle(fontSize: 11)),
+                      onPressed: () => _openFlagDialog(r),
                     ),
                     Chip(
                       visualDensity: VisualDensity.compact,
@@ -773,6 +800,288 @@ class _CreateReportSheetState extends State<_CreateReportSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+class _CommentsSheet extends StatefulWidget {
+  final HazardReport report;
+  final VoidCallback onChanged;
+
+  const _CommentsSheet({required this.report, required this.onChanged});
+
+  @override
+  State<_CommentsSheet> createState() => _CommentsSheetState();
+}
+
+class _CommentsSheetState extends State<_CommentsSheet> {
+  final _ctrl = TextEditingController();
+  bool _loading = true;
+  bool _sending = false;
+  bool _isLocked = false;
+  int _count = 0;
+  int _max = 5;
+  String? _error;
+  List<ReportComment> _items = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _isLocked = widget.report.isLocked;
+    _count = widget.report.commentCount;
+    _max = widget.report.maxComments;
+    _loadComments();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadComments() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final res = await ApiService.instance.fetchComments(widget.report.id);
+      if (!mounted) return;
+      setState(() {
+        _isLocked = res.isLocked;
+        _count = res.commentCount;
+        _max = res.maxComments;
+        _items = res.items;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString().replaceFirst('Exception: ', '');
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _send() async {
+    final text = _ctrl.text.trim();
+    if (text.length < 2) {
+      setState(() => _error = 'Comment must be at least 2 characters.');
+      return;
+    }
+    setState(() { _sending = true; _error = null; });
+    try {
+      await ApiService.instance.addComment(widget.report.id, text);
+      _ctrl.clear();
+      await _loadComments();
+      widget.onChanged();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 16,
+        right: 16,
+        top: 6,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.72,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.forum_outlined, color: Colors.teal),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    widget.report.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                Chip(
+                  visualDensity: VisualDensity.compact,
+                  label: Text(
+                    _isLocked ? 'Locked ($_count/$_max)' : '$_count/$_max',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 16),
+            Flexible(
+              child: _loading
+                  ? const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()))
+                  : _items.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 28),
+                          child: Text(
+                            'No comments yet. Share a helpful update anonymously!',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 13),
+                          ),
+                        )
+                      : ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: _items.length,
+                          itemBuilder: (_, idx) {
+                            final item = _items[idx];
+                            return Card(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              child: Padding(
+                                padding: const EdgeInsets.all(10),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(Icons.person_outline, size: 14, color: Colors.teal),
+                                        const SizedBox(width: 4),
+                                        Text(item.authorDisplay, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.teal)),
+                                        const Spacer(),
+                                        Text(item.createdAt, style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(item.commentText, style: const TextStyle(fontSize: 13)),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+            ],
+            const SizedBox(height: 10),
+            if (_isLocked)
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.lock, size: 15, color: Colors.orange),
+                    const SizedBox(width: 6),
+                    Text('Thread locked (maximum $_max comments reached).', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _ctrl,
+                      maxLength: 500,
+                      decoration: const InputDecoration(
+                        hintText: 'Write an anonymous comment...',
+                        isDense: true,
+                        counterText: '',
+                      ),
+                      onSubmitted: (_) => _sending ? null : _send(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: _sending ? null : _send,
+                    child: _sending
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.send_rounded, size: 18),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FlagReportDialog extends StatefulWidget {
+  final int reportId;
+  const _FlagReportDialog({required this.reportId});
+
+  @override
+  State<_FlagReportDialog> createState() => _FlagReportDialogState();
+}
+
+class _FlagReportDialogState extends State<_FlagReportDialog> {
+  final _reasonCtrl = TextEditingController();
+  bool _busy = false;
+  String? _err;
+
+  @override
+  void dispose() {
+    _reasonCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final reason = _reasonCtrl.text.trim();
+    if (reason.length < 5) {
+      setState(() => _err = 'Please enter at least 5 characters.');
+      return;
+    }
+    setState(() { _busy = true; _err = null; });
+    try {
+      final res = await ApiService.instance.flagFakeReport(widget.reportId, reason);
+      if (!mounted) return;
+      Navigator.pop(context, res['message']?.toString() ?? 'Report flagged for review.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _err = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Flag Fake / Abusive Report'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _reasonCtrl,
+            maxLines: 3,
+            maxLength: 300,
+            decoration: const InputDecoration(
+              labelText: 'Reason (min 5 chars)',
+              hintText: 'e.g. Wrong location or unrelated photo',
+            ),
+          ),
+          if (_err != null) ...[
+            const SizedBox(height: 6),
+            Text(_err!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : const Text('Submit Flag'),
+        ),
+      ],
     );
   }
 }
